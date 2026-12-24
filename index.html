@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07152f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deck Master">
+<meta name="description" content="Monte, analise e compartilhe decks de Clash Royale. Ferramenta independente de fãs.">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+<title>DECK MASTER</title>
+</head>
+<body>
+
+<!-- Cenário de fundo: luzes e o "chão" da arena em perspectiva -->
+<div class="sky" aria-hidden="true">
+  <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+  <i class="floor"></i>
+</div>
+
+<main class="app">
+
+  <header class="top">
+    <div class="cube" aria-hidden="true">
+      <div class="cube-in"><span>DM</span><span>♛</span><span>DM</span><span>⚔</span></div>
+    </div>
+    <div class="brand">
+      <small>CLASH ROYALE DECK LAB</small>
+      <h1>DECK <b>MASTER</b></h1>
+    </div>
+    <button id="help" class="help" aria-label="Sobre o app e como instalar">i</button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-text">
+      <small>SEU CENTRO DE COMANDO</small>
+      <h2>Monte. Analise.<br><b>Domine.</b></h2>
+      <p>Todas as cartas do jogo, análise de equilíbrio em tempo real e decks que viajam por link.</p>
+    </div>
+    <div class="fan" id="fan" aria-hidden="true"></div>
+  </section>
+
+  <div class="heading">
+    <div><small>CONSTRUTOR</small><h2>Meu deck</h2></div>
+    <div class="heading-actions">
+      <button id="random" class="link">Completar</button>
+      <button id="clear" class="link">Limpar</button>
+    </div>
+  </div>
+
+  <section class="panel" id="builder">
+    <div class="stage"><div id="deck" class="deck"></div></div>
+    <div class="stats">
+      <div><small>CARTAS</small><strong id="count">0/8</strong></div>
+      <div><small>ELIXIR MÉDIO</small><strong id="avg">—</strong></div>
+      <div><small>CICLO DE 4</small><strong id="cycle">—</strong></div>
+    </div>
+    <div class="track"><i id="progress"></i></div>
+    <div class="actions">
+      <button id="save" class="btn primary">Salvar deck</button>
+      <button id="share" class="btn secondary">Compartilhar</button>
+    </div>
+  </section>
+
+  <div class="heading">
+    <div><small>ANÁLISE</small><h2>Equilíbrio do deck</h2></div>
+    <small id="status">Incompleto</small>
+  </div>
+
+  <section class="panel analysis">
+    <div class="analysis-top">
+      <div class="medal-wrap">
+        <div class="medal" id="medal"><span id="score">—</span><em>de 100</em></div>
+      </div>
+      <div class="chart">
+        <small>CURVA DE ELIXIR</small>
+        <div class="bars" id="bars" role="img" aria-label="Quantidade de cartas por custo de elixir"></div>
+      </div>
+    </div>
+    <ul class="checks" id="checks"></ul>
+  </section>
+
+  <div class="heading">
+    <div><small>BIBLIOTECA</small><h2>Escolha suas cartas</h2></div>
+    <small id="total"></small>
+  </div>
+
+  <input id="search" class="search" placeholder="Buscar por nome (português ou inglês)…" type="search" autocomplete="off" aria-label="Buscar carta">
+
+  <nav id="filters" class="chips" aria-label="Filtrar por tipo">
+    <button class="active" data-kind="Todas">Todas</button>
+    <button data-kind="Tropa">Tropas</button>
+    <button data-kind="Feitiço">Feitiços</button>
+    <button data-kind="Construção">Construções</button>
+  </nav>
+
+  <nav id="rarities" class="chips rar" aria-label="Filtrar por raridade">
+    <button class="active" data-rar="">Qualquer raridade</button>
+    <button data-rar="c">Comum</button>
+    <button data-rar="r">Rara</button>
+    <button data-rar="e">Épica</button>
+    <button data-rar="l">Lendária</button>
+    <button data-rar="h">Campeão</button>
+  </nav>
+
+  <label class="sort">Ordenar por
+    <select id="sort">
+      <option value="cost">Elixir (menor primeiro)</option>
+      <option value="cost-desc">Elixir (maior primeiro)</option>
+      <option value="name">Nome</option>
+      <option value="rar">Raridade</option>
+    </select>
+  </label>
+
+  <section id="library" class="library"></section>
+
+  <div class="heading"><div><small>COLEÇÃO</small><h2>Decks salvos</h2></div></div>
+  <section id="saved" class="saved"></section>
+
+  <footer>
+    DECK MASTER · FERRAMENTA INDEPENDENTE DE FÃS<br>
+    <span>Não é afiliado, endossado nem patrocinado pela Supercell.</span>
+  </footer>
+</main>
+
+<!-- Mini-deck flutuante: aparece quando o construtor sai da tela -->
+<button id="dock" class="dock" aria-label="Voltar para o deck">
+  <span class="dock-cards" id="dock-cards"></span>
+  <span class="dock-avg"><small>ELIXIR</small><b id="dock-avg">—</b></span>
+</button>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="dlg-save" class="dlg">
+  <form method="dialog">
+    <h3>Salvar deck</h3>
+    <label for="deck-name">Nome do deck</label>
+    <input id="deck-name" maxlength="30" value="Meu deck" autocomplete="off">
+    <div class="actions">
+      <button value="cancel" class="btn secondary">Cancelar</button>
+      <button value="ok" class="btn primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-help" class="dlg">
+  <form method="dialog">
+    <h3>Como funciona</h3>
+    <ul>
+      <li>Toque em uma carta para colocá-la no deck. Toque de novo, ou na carta dentro do deck, para tirar.</li>
+      <li>A análise aponta o que falta: condição de vitória, defesa aérea, feitiços e custo.</li>
+      <li><b>Compartilhar</b> gera um link que abre o mesmo deck em qualquer aparelho.</li>
+      <li>Os decks salvos ficam só neste aparelho.</li>
+      <li><b>Instalar no iPhone:</b> Safari → Compartilhar → Adicionar à Tela de Início.</li>
+    </ul>
+    <div class="actions"><button value="ok" class="btn primary">Entendi</button></div>
+  </form>
+</dialog>
+
+<script src="cards.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
