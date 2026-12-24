@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07152f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deck Master">
+<meta name="description" content="Monte, analise e compartilhe decks de Clash Royale. Ferramenta independente de fãs.">
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;600;700;800&display=swap">
+<style>/* DECK MASTER · estilos
+   A profundidade vem de três truques de CSS:
+   - perspective + rotateX/rotateY: inclina a mesa do deck, o leque e as cartas;
+   - translateZ: empurra ícone, custo e nome para "fora" da carta;
+   - pilhas de box-shadow sem desfoque: dão espessura a cartas e botões.           */
+
+:root{
+  --bg:#050d1d; --panel:#0b1b36; --gold:#e8bd62; --muted:#91a5c4; --line:#23436e;
+  --ink:#f3f7ff; --elixir:#b45cf0; --elixir-dark:#6a2bb3;
+  --common:#7fb2f0; --rare:#f2a03d; --epic:#c06bff; --legend:#5ff0d0; --champ:#ffd76a;
+  --scroll:0; --px:0; --py:0;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif;overflow-x:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer;color:inherit}
+small{font-size:9px;letter-spacing:1.6px;color:var(--muted);font-weight:800}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* ───── Cenário ───── */
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:radial-gradient(ellipse at 80% -10%,#173c70,transparent 46%),radial-gradient(ellipse at 0% 60%,#1a1450,transparent 45%)}
+.blob{position:absolute;border-radius:46% 54% 60% 40%/52% 44% 56% 48%;filter:blur(50px);opacity:.5;animation:drift 22s ease-in-out infinite alternate}
+.b1{width:300px;height:300px;background:#2477e5;top:-90px;right:-70px}
+.b2{width:240px;height:260px;background:#7b3fd6;top:38%;left:-120px;animation-duration:28s}
+.b3{width:260px;height:220px;background:#c98a2b;bottom:-60px;right:-60px;opacity:.22;animation-duration:34s}
+@keyframes drift{to{transform:translate3d(30px,40px,0) rotate(50deg) scale(1.15)}}
+/* chão da arena: uma grade deitada que some no horizonte */
+.floor{position:absolute;left:-50%;right:-50%;bottom:-12%;height:60%;
+  background:repeating-linear-gradient(90deg,#3f7fd61f 0 1px,transparent 1px 56px),repeating-linear-gradient(0deg,#3f7fd61f 0 1px,transparent 1px 56px);
+  transform:perspective(520px) rotateX(64deg) translateY(calc(var(--scroll)*-40px));transform-origin:50% 0;
+  -webkit-mask-image:linear-gradient(transparent,#000 35%,transparent 96%);mask-image:linear-gradient(transparent,#000 35%,transparent 96%)}
+
+.app{max-width:720px;margin:auto;padding:env(safe-area-inset-top) 17px calc(110px + env(safe-area-inset-bottom))}
+
+/* ───── Cabeçalho ───── */
+.top{display:flex;align-items:center;gap:14px;padding:20px 2px}
+.cube{width:44px;height:44px;perspective:300px;flex:none}
+.cube-in{width:100%;height:100%;position:relative;transform-style:preserve-3d;animation:cube 14s linear infinite}
+.cube-in span{position:absolute;inset:0;display:grid;place-items:center;border-radius:11px;backface-visibility:hidden;
+  background:linear-gradient(145deg,#2f83f0,#0a2450);border:1px solid #6aa9f5;color:#ffe0a0;font:900 21px 'Barlow Condensed',sans-serif}
+.cube-in span:nth-child(1){transform:rotateY(0) translateZ(22px)}
+.cube-in span:nth-child(2){transform:rotateY(90deg) translateZ(22px)}
+.cube-in span:nth-child(3){transform:rotateY(180deg) translateZ(22px)}
+.cube-in span:nth-child(4){transform:rotateY(270deg) translateZ(22px)}
+@keyframes cube{0%,18%{transform:rotateX(-12deg) rotateY(0)}25%,43%{transform:rotateX(-12deg) rotateY(-90deg)}50%,68%{transform:rotateX(-12deg) rotateY(-180deg)}75%,93%{transform:rotateX(-12deg) rotateY(-270deg)}100%{transform:rotateX(-12deg) rotateY(-360deg)}}
+h1{font:900 24px 'Barlow Condensed',sans-serif;margin:2px 0;letter-spacing:1px}
+h1 b,.hero b{color:var(--gold)}
+.help{margin-left:auto;border:1px solid var(--line);background:#10264a;color:var(--gold);border-radius:14px 14px 14px 6px;width:42px;height:42px;font-weight:800;
+  box-shadow:0 4px 0 #061127,0 10px 18px #0006;transition:transform .12s,box-shadow .12s}
+.help:active{transform:translateY(3px);box-shadow:0 1px 0 #061127}
+
+/* ───── Hero com leque 3D ───── */
+.hero,.panel{background:linear-gradient(150deg,#12305ccc,#09172ee6);border:1px solid #2a4f80;box-shadow:0 20px 45px #0007,inset 0 1px 0 #ffffff14;backdrop-filter:blur(6px)}
+.hero{position:relative;border-radius:34px 34px 34px 12px;padding:24px 22px;min-height:190px;display:flex;align-items:center;overflow:hidden}
+.hero-text{position:relative;z-index:2;max-width:58%}
+.hero-text>small{color:var(--gold)}
+.hero h2{font:900 40px/.96 'Barlow Condensed',sans-serif;margin:10px 0}
+.hero p{font-size:11.5px;line-height:1.6;color:#b4c4dc;margin:0}
+.fan{position:absolute;right:-6px;top:50%;width:46%;height:150px;perspective:700px;
+  transform:translateY(-50%);pointer-events:none}
+.fan-card{position:absolute;left:50%;top:50%;width:58px;height:80px;margin:-40px 0 0 -29px;border-radius:10px 10px 14px 10px;
+  display:grid;place-items:center;font-size:27px;color:#ffe0a0;
+  background:linear-gradient(160deg,#21477d,#0b1c37);border:1px solid var(--rc,#5b8cc7);
+  box-shadow:1px 1px 0 #0a2248,2px 2px 0 #091e41,3px 3px 0 #081a3a,4px 4px 0 #071632,10px 16px 22px #0009;
+  transform:rotateY(calc(-24deg + var(--px)*22deg)) rotateX(calc(12deg - var(--py)*16deg - var(--scroll)*20deg)) rotateZ(var(--a)) translate3d(var(--x),var(--y),var(--z));
+  transform-origin:50% 130%;animation:float 6s ease-in-out infinite alternate;animation-delay:var(--d)}
+.fan-card span{filter:drop-shadow(0 4px 4px #0008)}
+.f0{--a:-28deg;--x:-34px;--y:8px;--z:-40px;--d:0s}
+.f1{--a:-14deg;--x:-17px;--y:0px;--z:-20px;--d:-1.2s}
+.f2{--a:0deg;--x:0px;--y:-4px;--z:0px;--d:-2.4s}
+.f3{--a:14deg;--x:17px;--y:0px;--z:20px;--d:-3.6s}
+.f4{--a:28deg;--x:34px;--y:8px;--z:40px;--d:-4.8s}
+@keyframes float{to{margin-top:-48px}}
+
+/* ───── Títulos de seção ───── */
+.heading{display:flex;justify-content:space-between;align-items:end;margin:30px 2px 12px;gap:10px}
+.heading h2{font:800 25px 'Barlow Condensed',sans-serif;margin:3px 0 0}
+.heading-actions{display:flex;gap:4px}
+.link{background:none;border:0;color:var(--gold);font-weight:700;font-size:13px;padding:8px 8px}
+.panel{border-radius:26px 26px 26px 12px;padding:15px 13px 14px}
+
+/* ───── Mesa do deck em perspectiva ───── */
+.stage{perspective:820px;perspective-origin:50% -10%;padding:4px 4px 0}
+.deck{display:grid;grid-template-columns:repeat(4,1fr);gap:11px 9px;transform-style:preserve-3d;padding:8px 6px 22px;
+  transform:rotateX(calc(20deg - var(--scroll)*6deg)) rotateY(calc(var(--px)*6deg));transition:transform .2s ease-out}
+.slot{position:relative;aspect-ratio:.76;border:0;background:none;padding:0;transform-style:preserve-3d;border-radius:13px}
+.slot .pad{position:absolute;inset:0;border-radius:13px;border:1px dashed #35547c;background:#050f20;display:grid;place-items:center;
+  box-shadow:inset 0 6px 14px #000a;color:#5f7aa1}
+.slot.filled .pad{border-style:solid;border-color:#1b3357;filter:blur(.3px)}
+.plus{font-size:22px}
+.slot .face,.card .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border-radius:13px 13px 18px 13px;border:1px solid var(--rc,#5b8cc7);transform-style:preserve-3d;
+  background:radial-gradient(120% 80% at 30% 0%,var(--rg,#2a5796),transparent 60%),linear-gradient(165deg,#1b3b68,#0a1930)}
+.slot .face{transform:translateZ(26px) rotateX(-14deg);transform-origin:50% 100%;
+  box-shadow:0 1px 0 #0d254b,0 2px 0 #0b2145,0 3px 0 #0a1d3e,0 4px 0 #081937,0 5px 0 #07152f,0 22px 16px -6px #000c;transition:transform .18s}
+.slot.filled:active .face{transform:translateZ(8px) rotateX(-4deg)}
+.slot.enter .face{animation:drop .55s cubic-bezier(.2,1.3,.4,1)}
+@keyframes drop{0%{transform:translateZ(190px) rotateX(-60deg) rotateY(180deg);opacity:0}60%{opacity:1}100%{transform:translateZ(26px) rotateX(-14deg) rotateY(0)}}
+.slot .face strong{font-size:8.5px;font-weight:800;text-align:center;padding:0 3px;line-height:1.15;transform:translateZ(8px)}
+.slot .face small{display:none}
+.slot .x{position:absolute;right:-5px;top:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;line-height:1;
+  background:#07152a;border:1px solid #3b5c88;color:#fff;transform:translateZ(16px)}
+
+/* gota de elixir e ícone, flutuando acima da carta */
+.drop{position:absolute;top:-5px;left:-5px;width:23px;height:23px;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#e3b3ff,var(--elixir) 45%,var(--elixir-dark));border-radius:4px 50% 50% 50%;
+  box-shadow:0 3px 6px #0009,inset 0 -2px 3px #0004;transform:translateZ(22px)}
+.drop b{font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 1px #0008}
+.emoji{font-size:30px;line-height:1.1;transform:translateZ(30px);filter:drop-shadow(0 7px 5px #0009)}
+
+/* cores por raridade */
+.rar-c{--rc:var(--common);--rg:#2a5796}
+.rar-r{--rc:var(--rare);--rg:#8a4b12}
+.rar-e{--rc:var(--epic);--rg:#5b2a94}
+.rar-l{--rc:var(--legend);--rg:#12706a}
+.rar-h{--rc:var(--champ);--rg:#8a6a12}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:6px 5px 10px;gap:8px}
+.stats div{display:flex;flex-direction:column;gap:5px}
+.stats strong{font:800 22px 'Barlow Condensed',sans-serif;letter-spacing:.5px}
+.track{height:7px;background:#071226;border-radius:8px;overflow:hidden;box-shadow:inset 0 2px 3px #000a}
+.track i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#2477e5,var(--elixir),var(--gold));transition:width .35s}
+.actions{display:flex;gap:10px;margin-top:16px}
+
+/* botões com espessura: afundam ao toque */
+.btn{flex:1;border-radius:14px;padding:14px 8px;font-weight:800;font-size:13px;transition:transform .1s,box-shadow .1s}
+.primary{border:0;background:linear-gradient(180deg,#3a8cf5,#1b56b8);color:#fff;box-shadow:0 5px 0 #0f3478,0 12px 18px #0007}
+.secondary{border:1px solid #3b5c88;background:linear-gradient(180deg,#16335f,#0e2242);color:#d8e7ff;box-shadow:0 5px 0 #071632,0 12px 18px #0006}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #0b1f3e}
+
+/* ───── Análise ───── */
+.analysis-top{display:flex;gap:16px;align-items:center}
+.medal-wrap{perspective:500px;flex:none}
+.medal{--p:0;--mc:#4b6d99;width:96px;height:96px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;
+  background:radial-gradient(circle,#0d2346 0 58%,transparent 59%),conic-gradient(var(--mc) calc(var(--p)*1%),#132a4e 0);
+  box-shadow:0 2px 0 #0a1c38,0 4px 0 #08162e,0 6px 0 #061125,0 16px 20px #0009,inset 0 2px 0 #ffffff22;
+  transform:rotateX(18deg) rotateY(calc(-14deg + var(--px)*20deg));transition:--p .5s}
+.medal[data-grade=good]{--mc:#4be0a0}
+.medal[data-grade=mid]{--mc:var(--gold)}
+.medal[data-grade=low]{--mc:#ff6b6b}
+.medal span{font:900 34px/1 'Barlow Condensed',sans-serif}
+.medal em{font-style:normal;font-size:8px;letter-spacing:1.2px;color:var(--muted);font-weight:800;margin-top:2px}
+.medal.flip{animation:coin .8s cubic-bezier(.3,1.4,.5,1)}
+@keyframes coin{from{transform:rotateX(18deg) rotateY(346deg) scale(.8)}to{transform:rotateX(18deg) rotateY(-14deg) scale(1)}}
+.chart{flex:1;min-width:0}
+.bars{display:flex;align-items:flex-end;gap:9px;height:112px;padding:28px 12px 0 2px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:5px}
+.col>span{font-size:9px;font-weight:800;color:var(--muted);text-align:center}
+/* coluna 3D: frente + tampa (::before) + lateral (::after) */
+.bar{position:relative;height:calc(var(--h)*.62px + 3px);background:linear-gradient(180deg,#c67bff,#7a35c9);border-radius:1px;transition:height .4s cubic-bezier(.2,1.2,.4,1)}
+.bar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:7px;background:#e6c3ff;transform-origin:0 100%;transform:skewX(-45deg)}
+.bar::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:7px;background:#4d1d8a;transform-origin:0 0;transform:skewY(-45deg)}
+.bar.zero{background:#17305a}.bar.zero::before{background:#24487f}.bar.zero::after{background:#0d2040}
+.bar b{position:absolute;left:0;right:0;top:-22px;text-align:center;font-size:10px;font-weight:800}
+.checks{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:7px}
+.checks li{font-size:12px;line-height:1.45;padding:10px 12px 10px 36px;border-radius:14px 14px 14px 5px;position:relative;background:#0a1a33;border:1px solid #1d3a63}
+.checks li::before{position:absolute;left:12px;top:9px;font-weight:800}
+.checks .ok::before{content:"✓";color:#4be0a0}
+.checks .warn{border-color:#6d5522}.checks .warn::before{content:"!";color:var(--gold)}
+.checks .bad{border-color:#7a2f3a;background:#1c1220}.checks .bad::before{content:"✕";color:#ff6b6b}
+.checks .info::before{content:"…";color:var(--muted)}
+
+/* ───── Biblioteca ───── */
+.search{width:100%;height:48px;border:1px solid var(--line);border-radius:16px 16px 16px 6px;background:#0a1930;color:#fff;padding:0 15px;outline:none;font-size:14px;
+  box-shadow:inset 0 3px 8px #0008}
+.search:focus{border-color:#4b8bd9}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips.rar{padding-top:2px}
+.chips button{white-space:nowrap;border:1px solid var(--line);background:#0b1b36;color:#a9bad3;padding:9px 14px;border-radius:20px;font-size:11px;font-weight:700;
+  box-shadow:0 3px 0 #050f20;transition:transform .1s,box-shadow .1s}
+.chips button.active{background:linear-gradient(180deg,#235aa8,#173e76);border-color:#4b8bd9;color:#fff;transform:translateY(2px);box-shadow:0 1px 0 #050f20}
+.chips.rar button[data-rar=c].active{border-color:var(--common)}
+.chips.rar button[data-rar=r].active{border-color:var(--rare)}
+.chips.rar button[data-rar=e].active{border-color:var(--epic)}
+.chips.rar button[data-rar=l].active{border-color:var(--legend)}
+.chips.rar button[data-rar=h].active{border-color:var(--champ)}
+.sort{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);font-weight:700;margin:2px 2px 14px}
+.sort select{background:#0b1b36;color:#d8e7ff;border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:11px}
+
+.library{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px;padding:6px 4px}
+.card{position:relative;aspect-ratio:.8;border:0;background:none;padding:0;perspective:520px}
+.card .face{padding:8px 4px 6px;
+  transform:rotateX(var(--rx,7deg)) rotateY(var(--ry,0deg));transition:transform .35s cubic-bezier(.2,.9,.3,1.2),box-shadow .25s;
+  box-shadow:0 1px 0 #0d254b,0 2px 0 #0b2145,0 3px 0 #0a1d3e,0 4px 0 #081937,0 5px 0 #07152f,0 6px 0 #061228,0 18px 16px -8px #000b}
+.card.tilting .face{transition:transform .06s linear}
+/* brilho que segue o dedo */
+.card .face::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .2s;
+  background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),#ffffff40,transparent 55%)}
+.card.tilting .face::after{opacity:1}
+.card:active .face{box-shadow:0 1px 0 #0d254b,0 2px 0 #0b2145,0 8px 10px -6px #000b;translate:0 4px}
+.card strong{font-size:10.5px;font-weight:800;text-align:center;line-height:1.15;padding:0 2px;transform:translateZ(14px)}
+.card small{font-size:8px;letter-spacing:.2px;font-weight:700;color:var(--rc);transform:translateZ(8px);text-align:center}
+.card .emoji{font-size:32px}
+/* carta escolhida: sobe, inclina e ganha aro dourado */
+.card.selected .face{border-color:var(--gold);transform:rotateX(var(--rx,16deg)) rotateY(var(--ry,-8deg)) translate3d(0,-7px,18px);
+  box-shadow:0 0 0 2px var(--gold),0 2px 0 #7a5d20,0 4px 0 #5e4718,0 6px 0 #453310,0 26px 22px -8px #000c,0 0 26px #e8bd6240}
+.card.selected::after{content:"✓";position:absolute;right:-5px;top:-9px;z-index:3;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;
+  background:var(--gold);color:#101a2b;font-size:12px;font-weight:900;box-shadow:0 3px 6px #0009}
+
+.empty{grid-column:1/-1;font-size:12px;color:var(--muted);padding:18px;border:1px dashed var(--line);border-radius:18px 18px 18px 6px;text-align:center}
+
+/* ───── Decks salvos ───── */
+.saved{display:grid;gap:10px}
+.saved-item{display:flex;align-items:center;gap:10px;padding:13px;background:linear-gradient(150deg,#0e2444,#0a1930);border:1px solid var(--line);border-radius:20px 20px 20px 8px;
+  box-shadow:0 5px 0 #050f20,0 14px 20px #0006}
+.stack{display:flex;perspective:300px;padding-left:6px;flex:none}
+.stack i{font-style:normal;width:24px;height:32px;margin-left:-11px;display:grid;place-items:center;font-size:14px;border-radius:5px;
+  background:linear-gradient(160deg,#21477d,#0b1c37);border:1px solid #3b5c88;box-shadow:-3px 3px 5px #0008;
+  transform:rotateY(32deg) translateZ(calc(var(--n)*2px))}
+.saved-info{flex:1;min-width:0}
+.saved-info strong{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.saved-item small{display:block;margin-top:3px;letter-spacing:0;font-weight:600;font-size:10px}
+.saved-item button{border:1px solid #34547b;background:#10264a;color:var(--gold);border-radius:10px;padding:9px 10px;font-size:11px;font-weight:700;box-shadow:0 3px 0 #050f20}
+.saved-item button:active{transform:translateY(2px);box-shadow:0 1px 0 #050f20}
+
+footer{text-align:center;color:#6c84a6;font-size:9px;letter-spacing:1.5px;padding:34px 0 10px;line-height:1.9}
+footer span{letter-spacing:.3px;font-size:10px}
+
+/* ───── Mini-deck flutuante ───── */
+.dock{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:12px;
+  padding:9px 14px 9px 12px;border-radius:22px 22px 22px 10px;border:1px solid #3b6aa8;background:#0b1f40e6;backdrop-filter:blur(12px);
+  box-shadow:0 5px 0 #050f20,0 18px 30px #000a;
+  transform:translate(-50%,140%) perspective(500px) rotateX(24deg);opacity:0;transition:transform .35s cubic-bezier(.2,1.2,.4,1),opacity .25s}
+.dock.show{transform:translate(-50%,0) perspective(500px) rotateX(10deg);opacity:1}
+.dock-cards{display:flex;gap:4px}
+.dock-cards i{font-style:normal;width:25px;height:33px;border-radius:6px;display:grid;place-items:center;font-size:14px;border:1px dashed #35547c;background:#07152a}
+.dock-cards i.on{border:1px solid #5b8cc7;background:linear-gradient(160deg,#21477d,#0b1c37);box-shadow:0 3px 0 #061228;transform:translateY(-3px)}
+.dock-avg{display:flex;flex-direction:column;align-items:center;gap:1px}
+.dock-avg small{font-size:7px}
+.dock-avg b{font:800 19px/1 'Barlow Condensed',sans-serif;color:#dcb6ff}
+
+.toast{position:fixed;bottom:calc(82px + env(safe-area-inset-bottom));left:50%;z-index:30;max-width:86vw;text-align:center;
+  transform:translate(-50%,20px) perspective(400px) rotateX(-40deg);opacity:0;background:var(--gold);color:#101a2b;padding:11px 16px;
+  border-radius:14px 14px 14px 5px;font-size:12px;font-weight:800;transition:.25s cubic-bezier(.2,1.3,.4,1);pointer-events:none;box-shadow:0 4px 0 #9a7a34,0 14px 20px #0008}
+.toast.show{opacity:1;transform:translate(-50%,0) perspective(400px) rotateX(0)}
+
+/* ───── Janelas ───── */
+.dlg{border:1px solid #3b6aa8;border-radius:28px 28px 28px 10px;background:linear-gradient(160deg,#12305c,#09172e);color:var(--ink);padding:22px;width:min(88vw,400px);
+  box-shadow:0 8px 0 #050f20,0 30px 60px #000c}
+.dlg[open]{animation:pop .35s cubic-bezier(.2,1.3,.4,1)}
+@keyframes pop{from{transform:perspective(600px) rotateX(-35deg) translateY(30px);opacity:0}}
+.dlg::backdrop{background:#030812cc;backdrop-filter:blur(3px)}
+.dlg h3{font:800 24px 'Barlow Condensed',sans-serif;margin:0 0 12px}
+.dlg label{font-size:11px;color:var(--muted);font-weight:700;display:block;margin-bottom:6px}
+.dlg input{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:#0a1930;color:#fff;padding:0 13px;font-size:15px}
+.dlg ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#c9d7ec;display:grid;gap:8px}
+
+@media(min-width:600px){
+  .library{grid-template-columns:repeat(5,1fr)}
+  .hero h2{font-size:48px}
+  .fan-card{width:74px;height:102px;margin:-51px 0 0 -37px;font-size:34px}
+  .slot .face strong{font-size:11px}
+  .emoji{font-size:38px}
+}
+@media(max-width:360px){
+  .hero-text{max-width:64%}
+  .hero h2{font-size:34px}
+  .fan{width:40%}
+}
+
+/* Quem pediu menos movimento no aparelho recebe a versão parada. */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+<title>DECK MASTER</title>
+</head>
+<body>
+
+<!-- Cenário de fundo: luzes e o "chão" da arena em perspectiva -->
+<div class="sky" aria-hidden="true">
+  <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+  <i class="floor"></i>
+</div>
+
+<main class="app">
+
+  <header class="top">
+    <div class="cube" aria-hidden="true">
+      <div class="cube-in"><span>DM</span><span>♛</span><span>DM</span><span>⚔</span></div>
+    </div>
+    <div class="brand">
+      <small>CLASH ROYALE DECK LAB</small>
+      <h1>DECK <b>MASTER</b></h1>
+    </div>
+    <button id="help" class="help" aria-label="Sobre o app e como instalar">i</button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-text">
+      <small>SEU CENTRO DE COMANDO</small>
+      <h2>Monte. Analise.<br><b>Domine.</b></h2>
+      <p>Todas as cartas do jogo, análise de equilíbrio em tempo real e decks que viajam por link.</p>
+    </div>
+    <div class="fan" id="fan" aria-hidden="true"></div>
+  </section>
+
+  <div class="heading">
+    <div><small>CONSTRUTOR</small><h2>Meu deck</h2></div>
+    <div class="heading-actions">
+      <button id="random" class="link">Completar</button>
+      <button id="clear" class="link">Limpar</button>
+    </div>
+  </div>
+
+  <section class="panel" id="builder">
+    <div class="stage"><div id="deck" class="deck"></div></div>
+    <div class="stats">
+      <div><small>CARTAS</small><strong id="count">0/8</strong></div>
+      <div><small>ELIXIR MÉDIO</small><strong id="avg">—</strong></div>
+      <div><small>CICLO DE 4</small><strong id="cycle">—</strong></div>
+    </div>
+    <div class="track"><i id="progress"></i></div>
+    <div class="actions">
+      <button id="save" class="btn primary">Salvar deck</button>
+      <button id="share" class="btn secondary">Compartilhar</button>
+    </div>
+  </section>
+
+  <div class="heading">
+    <div><small>ANÁLISE</small><h2>Equilíbrio do deck</h2></div>
+    <small id="status">Incompleto</small>
+  </div>
+
+  <section class="panel analysis">
+    <div class="analysis-top">
+      <div class="medal-wrap">
+        <div class="medal" id="medal"><span id="score">—</span><em>de 100</em></div>
+      </div>
+      <div class="chart">
+        <small>CURVA DE ELIXIR</small>
+        <div class="bars" id="bars" role="img" aria-label="Quantidade de cartas por custo de elixir"></div>
+      </div>
+    </div>
+    <ul class="checks" id="checks"></ul>
+  </section>
+
+  <div class="heading">
+    <div><small>BIBLIOTECA</small><h2>Escolha suas cartas</h2></div>
+    <small id="total"></small>
+  </div>
+
+  <input id="search" class="search" placeholder="Buscar por nome (português ou inglês)…" type="search" autocomplete="off" aria-label="Buscar carta">
+
+  <nav id="filters" class="chips" aria-label="Filtrar por tipo">
+    <button class="active" data-kind="Todas">Todas</button>
+    <button data-kind="Tropa">Tropas</button>
+    <button data-kind="Feitiço">Feitiços</button>
+    <button data-kind="Construção">Construções</button>
+  </nav>
+
+  <nav id="rarities" class="chips rar" aria-label="Filtrar por raridade">
+    <button class="active" data-rar="">Qualquer raridade</button>
+    <button data-rar="c">Comum</button>
+    <button data-rar="r">Rara</button>
+    <button data-rar="e">Épica</button>
+    <button data-rar="l">Lendária</button>
+    <button data-rar="h">Campeão</button>
+  </nav>
+
+  <label class="sort">Ordenar por
+    <select id="sort">
+      <option value="cost">Elixir (menor primeiro)</option>
+      <option value="cost-desc">Elixir (maior primeiro)</option>
+      <option value="name">Nome</option>
+      <option value="rar">Raridade</option>
+    </select>
+  </label>
+
+  <section id="library" class="library"></section>
+
+  <div class="heading"><div><small>COLEÇÃO</small><h2>Decks salvos</h2></div></div>
+  <section id="saved" class="saved"></section>
+
+  <footer>
+    DECK MASTER · FERRAMENTA INDEPENDENTE DE FÃS<br>
+    <span>Não é afiliado, endossado nem patrocinado pela Supercell.</span>
+  </footer>
+</main>
+
+<!-- Mini-deck flutuante: aparece quando o construtor sai da tela -->
+<button id="dock" class="dock" aria-label="Voltar para o deck">
+  <span class="dock-cards" id="dock-cards"></span>
+  <span class="dock-avg"><small>ELIXIR</small><b id="dock-avg">—</b></span>
+</button>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="dlg-save" class="dlg">
+  <form method="dialog">
+    <h3>Salvar deck</h3>
+    <label for="deck-name">Nome do deck</label>
+    <input id="deck-name" maxlength="30" value="Meu deck" autocomplete="off">
+    <div class="actions">
+      <button value="cancel" class="btn secondary">Cancelar</button>
+      <button value="ok" class="btn primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-help" class="dlg">
+  <form method="dialog">
+    <h3>Como funciona</h3>
+    <ul>
+      <li>Toque em uma carta para colocá-la no deck. Toque de novo, ou na carta dentro do deck, para tirar.</li>
+      <li>A análise aponta o que falta: condição de vitória, defesa aérea, feitiços e custo.</li>
+      <li><b>Compartilhar</b> gera um link que abre o mesmo deck em qualquer aparelho.</li>
+      <li>Os decks salvos ficam só neste aparelho.</li>
+      <li><b>Instalar no iPhone:</b> Safari → Compartilhar → Adicionar à Tela de Início.</li>
+    </ul>
+    <div class="actions"><button value="ok" class="btn primary">Entendi</button></div>
+  </form>
+</dialog>
+
+<script>/* DECK MASTER · catálogo de cartas
+   Cada linha: [chave, nome PT-BR, nome EN, tipo, elixir, raridade, ícone, papéis, apelidos]
+   tipo:      T = Tropa · F = Feitiço · C = Construção
+   raridade:  c = Comum · r = Rara · e = Épica · l = Lendária · h = Campeão
+   papéis:    w = condição de vitória · a = ataca aéreo · s = feitiço pequeno
+              b = feitiço grande · p = dano em área · t = tanque · m = enxame
+   Base conferida em dez/2026 (123 cartas). Quando o jogo lançar carta nova ou mudar
+   um custo, basta editar ESTE arquivo: o resto do app se ajusta sozinho.
+   A "chave" nunca deve mudar, porque é ela que fica gravada nos decks salvos e nos links. */
+const CARD_ROWS = [
+  // ───────── Comuns ─────────
+  ['skeletons','Esqueletos','Skeletons','T',1,'c','🦴','m'],
+  ['ice-spirit','Espírito de Gelo','Ice Spirit','T',1,'c','❄️',''],
+  ['fire-spirit','Espírito de Fogo','Fire Spirit','T',1,'c','🔥','p'],
+  ['electro-spirit','Espírito Elétrico','Electro Spirit','T',1,'c','🔌',''],
+  ['goblins','Goblins','Goblins','T',2,'c','👺','m'],
+  ['spear-goblins','Goblins Lanceiros','Spear Goblins','T',2,'c','🔱','am'],
+  ['bomber','Bombardeiro','Bomber','T',2,'c','💥','p'],
+  ['bats','Morcegos','Bats','T',2,'c','🦇','am'],
+  ['zap','Zap','Zap','F',2,'c','⚡','s','choque'],
+  ['giant-snowball','Bola de Neve','Giant Snowball','F',2,'c','⛄','s'],
+  ['berserker','Berserker','Berserker','T',2,'c','😤',''],
+  ['archers','Arqueiras','Archers','T',3,'c','🏹','a'],
+  ['arrows','Flechas','Arrows','F',3,'c','🪶','s'],
+  ['knight','Cavaleiro','Knight','T',3,'c','🛡️','t'],
+  ['minions','Servos','Minions','T',3,'c','😈','am'],
+  ['cannon','Canhão','Cannon','C',3,'c','💣',''],
+  ['goblin-gang','Gangue de Goblins','Goblin Gang','T',3,'c','🤼','am'],
+  ['skeleton-barrel','Barril de Esqueletos','Skeleton Barrel','T',3,'c','🪅','w'],
+  ['firecracker','Pirotécnica','Firecracker','T',3,'c','🎆','ap'],
+  ['royal-delivery','Entrega Real','Royal Delivery','F',3,'c','📦','s'],
+  ['skeleton-dragons','Dragões Esqueleto','Skeleton Dragons','T',4,'c','🐲','ap'],
+  ['mortar','Morteiro','Mortar','C',4,'c','⚱️','w'],
+  ['tesla','Tesla','Tesla','C',4,'c','🔋','a'],
+  ['barbarians','Bárbaros','Barbarians','T',5,'c','⚔️','m'],
+  ['minion-horde','Horda de Servos','Minion Horde','T',5,'c','👿','am'],
+  ['rascals','Patifes','Rascals','T',5,'c','🧒','a'],
+  ['royal-giant','Gigante Real','Royal Giant','T',6,'c','🏰','tw'],
+  ['elite-barbarians','Bárbaros de Elite','Elite Barbarians','T',6,'c','🗡️',''],
+  ['royal-recruits','Recrutas Reais','Royal Recruits','T',7,'c','🪖','m'],
+
+  // ───────── Raras ─────────
+  ['heal-spirit','Espírito Curador','Heal Spirit','T',1,'r','💚',''],
+  ['ice-golem','Golem de Gelo','Ice Golem','T',2,'r','🧊','t'],
+  ['suspicious-bush','Arbusto Suspeito','Suspicious Bush','T',2,'r','🌳',''],
+  ['tombstone','Lápide','Tombstone','C',3,'r','🪦',''],
+  ['mega-minion','Megasservo','Mega Minion','T',3,'r','🦅','a','mega servo'],
+  ['dart-goblin','Goblin com Dardo','Dart Goblin','T',3,'r','🎯','a'],
+  ['earthquake','Terremoto','Earthquake','F',3,'r','🌋','s'],
+  ['elixir-golem','Golem de Elixir','Elixir Golem','T',3,'r','🫧','t'],
+  ['fireball','Bola de Fogo','Fireball','F',4,'r','☄️','b'],
+  ['mini-pekka','Mini P.E.K.K.A','Mini P.E.K.K.A','T',4,'r','🥞',''],
+  ['musketeer','Mosqueteira','Musketeer','T',4,'r','🔫','a'],
+  ['hog-rider','Corredor','Hog Rider','T',4,'r','🐗','w'],
+  ['valkyrie','Valquíria','Valkyrie','T',4,'r','🪓','tp'],
+  ['battle-ram','Aríete de Batalha','Battle Ram','T',4,'r','🐏','w','carneiro de batalha'],
+  ['bomb-tower','Torre de Bombas','Bomb Tower','C',4,'r','🗼','p'],
+  ['flying-machine','Máquina Voadora','Flying Machine','T',4,'r','🚁','a'],
+  ['battle-healer','Curandeira Guerreira','Battle Healer','T',4,'r','🪽','t','curadora'],
+  ['furnace','Fornalha','Furnace','C',4,'r','♨️',''],
+  ['zappies','Eletrocutadores','Zappies','T',4,'r','🔆','a'],
+  ['goblin-cage','Jaula de Goblin','Goblin Cage','C',4,'r','🪤',''],
+  ['goblin-demolisher','Goblin Demolidor','Goblin Demolisher','T',4,'r','🧨','p'],
+  ['goblin-hut','Cabana de Goblins','Goblin Hut','C',4,'r','🏚️',''],
+  ['giant','Gigante','Giant','T',5,'r','🗿','tw'],
+  ['inferno-tower','Torre Inferno','Inferno Tower','C',5,'r','🕯️','a'],
+  ['wizard','Mago','Wizard','T',5,'r','🧙','ap'],
+  ['royal-hogs','Porcos Reais','Royal Hogs','T',5,'r','🐖','w'],
+  ['rocket','Foguete','Rocket','F',6,'r','🚀','b'],
+  ['barbarian-hut','Cabana de Bárbaros','Barbarian Hut','C',6,'r','🛖',''],
+  ['elixir-collector','Coletor de Elixir','Elixir Collector','C',6,'r','⚗️',''],
+  ['three-musketeers','Três Mosqueteiras','Three Musketeers','T',9,'r','👯','a'],
+
+  // ───────── Épicas ─────────
+  ['mirror','Espelho','Mirror','F',1,'e','🪞',''],
+  ['barbarian-barrel','Barril de Bárbaro','Barbarian Barrel','F',2,'e','🛢️','s'],
+  ['wall-breakers','Destruidores de Muros','Wall Breakers','T',2,'e','🧱','w'],
+  ['goblin-curse','Maldição Goblin','Goblin Curse','F',2,'e','🧿','s'],
+  ['rage','Fúria','Rage','F',2,'e','😡',''],
+  ['goblin-barrel','Barril de Goblins','Goblin Barrel','F',3,'e','🪣','w'],
+  ['guards','Guardas','Guards','T',3,'e','💂','m'],
+  ['skeleton-army','Exército de Esqueletos','Skeleton Army','T',3,'e','☠️','m'],
+  ['clone','Clone','Clone','F',3,'e','🧬',''],
+  ['tornado','Tornado','Tornado','F',3,'e','🌪️','s'],
+  ['vines','Vinhas','Vines','F',3,'e','🌿','s'],
+  ['baby-dragon','Bebê Dragão','Baby Dragon','T',4,'e','🐉','ap','dragao bebe'],
+  ['dark-prince','Príncipe das Trevas','Dark Prince','T',4,'e','🏇','tp'],
+  ['freeze','Gelo','Freeze','F',4,'e','🥶','','congelamento'],
+  ['poison','Veneno','Poison','F',4,'e','☣️','b'],
+  ['rune-giant','Gigante Rúnico','Rune Giant','T',4,'e','🪬','t'],
+  ['hunter','Caçador','Hunter','T',4,'e','🤠','a'],
+  ['goblin-drill','Broca dos Goblins','Goblin Drill','C',4,'e','🪛','w'],
+  ['void','Vácuo','Void','F',5,'e','🕳️','b'],
+  ['witch','Bruxa','Witch','T',5,'e','🔮','ap'],
+  ['balloon','Balão','Balloon','T',5,'e','🎈','w'],
+  ['prince','Príncipe','Prince','T',5,'e','🐎',''],
+  ['electro-dragon','Dragão Elétrico','Electro Dragon','T',5,'e','🦖','ap'],
+  ['bowler','Lançador','Bowler','T',5,'e','🎳','p'],
+  ['executioner','Executor','Executioner','T',5,'e','🪃','ap'],
+  ['cannon-cart','Canhão com Rodas','Cannon Cart','T',5,'e','🛒',''],
+  ['giant-skeleton','Esqueleto Gigante','Giant Skeleton','T',6,'e','💀','t'],
+  ['lightning','Relâmpago','Lightning','F',6,'e','🌩️','b'],
+  ['goblin-giant','Goblin Gigante','Goblin Giant','T',6,'e','👹','tw'],
+  ['x-bow','X-Besta','X-Bow','C',6,'e','❌','w','xbesta besta'],
+  ['pekka','P.E.K.K.A','P.E.K.K.A','T',7,'e','🤖','t'],
+  ['electro-giant','Gigante Elétrico','Electro Giant','T',7,'e','🧲','tw'],
+  ['golem','Golem','Golem','T',8,'e','🪨','tw'],
+
+  // ───────── Lendárias ─────────
+  ['the-log','O Tronco','The Log','F',2,'l','🪵','s','tronco'],
+  ['miner','Mineiro','Miner','T',3,'l','⛏️','w'],
+  ['princess','Princesa','Princess','T',3,'l','👸','ap'],
+  ['ice-wizard','Mago de Gelo','Ice Wizard','T',3,'l','☃️','ap'],
+  ['royal-ghost','Fantasma Real','Royal Ghost','T',3,'l','👻','p'],
+  ['bandit','Bandida','Bandit','T',3,'l','🥷',''],
+  ['fisherman','Pescador','Fisherman','T',3,'l','🎣',''],
+  ['electro-wizard','Mago Elétrico','Electro Wizard','T',4,'l','💡','a'],
+  ['inferno-dragon','Dragão Infernal','Inferno Dragon','T',4,'l','🔦','a'],
+  ['phoenix','Fênix','Phoenix','T',4,'l','🐣','a'],
+  ['magic-archer','Arqueiro Mágico','Magic Archer','T',4,'l','🧝','ap'],
+  ['lumberjack','Lenhador','Lumberjack','T',4,'l','🌲',''],
+  ['night-witch','Bruxa Sombria','Night Witch','T',4,'l','🌙','m'],
+  ['mother-witch','Bruxa Mãe','Mother Witch','T',4,'l','🧹','a'],
+  ['ram-rider','Domadora de Carneiro','Ram Rider','T',5,'l','🐑','w'],
+  ['graveyard','Cemitério','Graveyard','F',5,'l','⚰️','w'],
+  ['goblin-machine','Máquina Goblin','Goblin Machine','T',5,'l','🦿','t'],
+  ['ronin','Ronin','Ronin','T',5,'l','🏯',''],
+  ['sparky','Sparky','Sparky','T',6,'l','🛞','p'],
+  ['spirit-empress','Imperatriz Espiritual','Spirit Empress','T',6,'l','🧚','a'],
+  ['mega-knight','Megacavaleiro','Mega Knight','T',7,'l','🦾','tp'],
+  ['lava-hound','Lava Hound','Lava Hound','T',7,'l','🐕','tw','cao de lava'],
+
+  // ───────── Campeões ─────────
+  ['little-prince','Pequeno Príncipe','Little Prince','T',3,'h','🤴','a'],
+  ['golden-knight','Cavaleiro Dourado','Golden Knight','T',4,'h','🥇',''],
+  ['skeleton-king','Rei Esqueleto','Skeleton King','T',4,'h','🩻','t'],
+  ['mighty-miner','Mineiro Bravo','Mighty Miner','T',4,'h','⚒️','','grande mineiro mineiro poderoso'],
+  ['archer-queen','Rainha Arqueira','Archer Queen','T',5,'h','🫅','a'],
+  ['monk','Monge','Monk','T',5,'h','🧘','t'],
+  ['goblinstein','Goblinstein','Goblinstein','T',5,'h','🧟','t'],
+  ['boss-bandit','Bandida Chefe','Boss Bandit','T',6,'h','🕶️','t','bandida lider'],
+  ['barbarian-king','Rei Bárbaro','Barbarian King','T',7,'h','👑','ta']
+];
+</script>
+<script>'use strict';
+/* DECK MASTER · lógica do app
+   Os dados das cartas ficam em cards.js (CARD_ROWS). Este arquivo cuida de:
+   1. preparar o catálogo   2. estado e armazenamento   3. análise do deck
+   4. desenhar a tela        5. eventos                  6. efeitos 3D           */
+
+/* ───────── 1. Catálogo ───────── */
+const TYPE = { T: 'Tropa', F: 'Feitiço', C: 'Construção' };
+const RARITY = { c: 'Comum', r: 'Rara', e: 'Épica', l: 'Lendária', h: 'Campeão' };
+const RARITY_ORDER = 'crelh';
+const DECK_SIZE = 8;
+
+// Tira acentos, pontos e espaços: "Mago Elétrico" e "mago eletrico" viram "magoeletrico".
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+const CARDS = CARD_ROWS.map(([key, name, en, t, cost, rar, emoji, flags = '', alias = '']) => ({
+  key, name, en, type: TYPE[t], cost, rar, emoji, flags,
+  search: norm(name) + '|' + norm(en) + '|' + alias.split(' ').map(norm).join('|') + '|' + norm(alias)
+}));
+const BY_KEY = Object.fromEntries(CARDS.map(c => [c.key, c]));
+const has = (c, flag) => c.flags.includes(flag);
+
+/* ───────── 2. Estado e armazenamento ───────── */
+let deck = [];            // lista de chaves, na ordem em que entraram
+let kind = 'Todas', rarity = '', query = '', sortBy = 'cost';
+let lastAdded = null;     // para animar só a carta que acabou de entrar
+
+const el = id => document.getElementById(id);
+const cardsOf = keys => keys.map(k => BY_KEY[k]).filter(Boolean);
+
+// localStorage pode falhar (modo privado, armazenamento cheio); o app segue funcionando.
+const store = {
+  get(k, fallback) { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+};
+
+// Decks salvos pela versão antiga guardavam o objeto inteiro da carta. Aqui convertemos
+// para a chave nova procurando pelo nome, sem perder nada do que já estava salvo.
+function loadSaved() {
+  const list = store.get('dm_saved', []);
+  if (!Array.isArray(list)) return [];
+  return list.map(d => {
+    const keys = (d.cards || []).map(c => {
+      if (typeof c === 'string') return BY_KEY[c] ? c : null;
+      const n = norm(c.name || '');
+      const found = CARDS.find(x => x.search.split('|').includes(n));
+      return found ? found.key : null;
+    }).filter(Boolean);
+    return { name: String(d.name || 'Deck'), cards: keys };
+  }).filter(d => d.cards.length);
+}
+
+let toastTimer;
+function notify(msg) {
+  const t = el('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ───────── 3. Análise ───────── */
+const average = cards => cards.length ? cards.reduce((a, c) => a + c.cost, 0) / cards.length : 0;
+const fmt = n => n.toFixed(1).replace('.', ',');
+
+function analyse(cards) {
+  const count = flag => cards.filter(c => has(c, flag)).length;
+  const spells = cards.filter(c => c.type === 'Feitiço').length;
+  const buildings = cards.filter(c => c.type === 'Construção').length;
+  const win = count('w'), air = count('a'), small = count('s'), big = count('b'), splash = count('p');
+  const avg = average(cards);
+  const checks = [];
+  let score = 100;
+  const add = (level, text, penalty = 0) => { checks.push({ level, text }); score -= penalty; };
+
+  if (!win) add('bad', 'Sem condição de vitória: falta uma carta que chegue na torre (Corredor, Balão, Gigante…).', 25);
+  else if (win > 3) add('warn', `${win} condições de vitória é muito. O deck fica sem defesa e sem suporte.`, 8);
+  else add('ok', win === 1 ? '1 condição de vitória.' : `${win} condições de vitória.`);
+
+  if (!air) add('bad', 'Nenhuma carta ataca unidades aéreas. Um Balão ou Lava Hound passa direto.', 25);
+  else if (air < 2) add('warn', 'Só 1 carta ataca aéreo. O ideal é ter pelo menos 2.', 12);
+  else add('ok', `${air} cartas atacam unidades aéreas.`);
+
+  if (!spells) add('bad', 'Nenhum feitiço. Fica difícil lidar com enxames e finalizar torres.', 20);
+  else {
+    if (!small) add('warn', 'Falta um feitiço pequeno (Zap, O Tronco, Flechas…) para limpar enxames.', 8);
+    if (!big) add('warn', 'Falta um feitiço grande (Bola de Fogo, Veneno, Foguete…).', 6);
+    if (small && big) add('ok', 'Feitiço pequeno e grande: boa cobertura.');
+    if (spells > 3) add('warn', `${spells} feitiços é demais: sobra pouca tropa na arena.`, 8);
+  }
+
+  if (!splash) add('warn', 'Nenhuma tropa com dano em área para segurar enxames.', 8);
+  if (buildings > 2) add('warn', `${buildings} construções deixam o deck passivo.`, 6);
+
+  if (avg > 4.5) add('bad', `Elixir médio ${fmt(avg)}: deck muito pesado, você vai ficar sem elixir para defender.`, 15);
+  else if (avg > 4.1) add('warn', `Elixir médio ${fmt(avg)}: deck pesado, exige paciência.`, 6);
+  else if (avg < 2.5) add('warn', `Elixir médio ${fmt(avg)}: ciclo muito leve, pouca força para defender ataques grandes.`, 8);
+  else add('ok', `Elixir médio ${fmt(avg)}: custo equilibrado.`);
+
+  return { score: Math.max(0, Math.round(score)), checks };
+}
+
+/* ───────── 4. Desenho da tela ───────── */
+const costLabel = c => c.key === 'mirror' ? '?' : c.cost;
+const faceHTML = c =>
+  `<span class="drop"><b>${costLabel(c)}</b></span><span class="emoji">${c.emoji}</span>` +
+  `<strong>${c.name}</strong><small>${c.type} · ${RARITY[c.rar]}</small>`;
+
+function drawDeck() {
+  const cards = cardsOf(deck);
+  const box = el('deck');
+  box.innerHTML = '';
+  for (let i = 0; i < DECK_SIZE; i++) {
+    const c = cards[i];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'slot' + (c ? ' filled rar-' + c.rar : '') + (c && c.key === lastAdded ? ' enter' : '');
+    if (c) {
+      b.dataset.key = c.key;
+      b.setAttribute('aria-label', `Remover ${c.name} do deck`);
+      b.innerHTML = `<span class="pad"></span><span class="face">${faceHTML(c)}<i class="x">×</i></span>`;
+    } else {
+      b.disabled = true;
+      b.setAttribute('aria-label', `Espaço ${i + 1} vazio`);
+      b.innerHTML = `<span class="pad"><span class="plus">＋</span></span>`;
+    }
+    box.append(b);
+  }
+  lastAdded = null;
+
+  const avg = average(cards);
+  const cycle = [...cards].sort((a, b) => a.cost - b.cost).slice(0, 4).reduce((a, c) => a + c.cost, 0);
+  el('count').textContent = `${cards.length}/${DECK_SIZE}`;
+  el('avg').textContent = cards.length ? fmt(avg) : '—';
+  el('cycle').textContent = cards.length >= 4 ? cycle : '—';
+  el('progress').style.width = (cards.length / DECK_SIZE * 100) + '%';
+  el('status').textContent = cards.length === DECK_SIZE ? 'Completo' : cards.length >= 4 ? 'Em progresso' : 'Incompleto';
+
+  // Mini-deck flutuante
+  el('dock-cards').innerHTML = Array.from({ length: DECK_SIZE }, (_, i) =>
+    `<i class="${cards[i] ? 'on' : ''}">${cards[i] ? cards[i].emoji : ''}</i>`).join('');
+  el('dock-avg').textContent = cards.length ? fmt(avg) : '—';
+
+  drawFan(cards);
+  drawAnalysis(cards);
+}
+
+// Leque de cartas do topo: mostra as primeiras cartas do deck atual.
+function drawFan(cards) {
+  const icons = ['♛', '⚔', '♜', '✦', '♞'];
+  el('fan').innerHTML = icons.map((ic, i) =>
+    `<div class="fan-card f${i}${cards[i] ? ' rar-' + cards[i].rar : ''}"><span>${cards[i] ? cards[i].emoji : ic}</span></div>`).join('');
+}
+
+function drawAnalysis(cards) {
+  // Curva de elixir: colunas 1 a 7+ em 3D
+  const buckets = [0, 0, 0, 0, 0, 0, 0];
+  cards.forEach(c => buckets[Math.min(c.cost, 7) - 1]++);
+  const max = Math.max(3, ...buckets);
+  el('bars').innerHTML = buckets.map((n, i) =>
+    `<div class="col"><div class="bar${n ? '' : ' zero'}" style="--h:${n / max * 100}"><b>${n || ''}</b></div><span>${i === 6 ? '7+' : i + 1}</span></div>`).join('');
+
+  const medal = el('medal'), list = el('checks');
+  if (cards.length < DECK_SIZE) {
+    const left = DECK_SIZE - cards.length;
+    el('score').textContent = '—';
+    medal.style.setProperty('--p', 0);
+    medal.dataset.grade = '';
+    list.innerHTML = `<li class="info">Faltam ${left} ${left === 1 ? 'carta' : 'cartas'} para a análise completa.</li>` +
+      (cards.length >= 4 ? analyse(cards).checks.filter(c => c.level !== 'ok').slice(0, 2)
+        .map(c => `<li class="${c.level}">${c.text}</li>`).join('') : '');
+    return;
+  }
+  const { score, checks } = analyse(cards);
+  const changed = el('score').textContent !== String(score);
+  el('score').textContent = score;
+  medal.style.setProperty('--p', score);
+  medal.dataset.grade = score >= 80 ? 'good' : score >= 55 ? 'mid' : 'low';
+  if (changed) { medal.classList.remove('flip'); void medal.offsetWidth; medal.classList.add('flip'); }
+  const order = { bad: 0, warn: 1, ok: 2 };
+  list.innerHTML = checks.sort((a, b) => order[a.level] - order[b.level])
+    .map(c => `<li class="${c.level}">${c.text}</li>`).join('');
+}
+
+function drawLibrary() {
+  const q = norm(query);
+  const list = CARDS.filter(c =>
+    (kind === 'Todas' || c.type === kind) && (!rarity || c.rar === rarity) && (!q || c.search.includes(q)));
+  const sorters = {
+    cost: (a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'pt'),
+    'cost-desc': (a, b) => b.cost - a.cost || a.name.localeCompare(b.name, 'pt'),
+    name: (a, b) => a.name.localeCompare(b.name, 'pt'),
+    rar: (a, b) => RARITY_ORDER.indexOf(b.rar) - RARITY_ORDER.indexOf(a.rar) || a.cost - b.cost
+  };
+  list.sort(sorters[sortBy]);
+
+  el('total').textContent = list.length === CARDS.length ? `${CARDS.length} cartas` : `${list.length} de ${CARDS.length}`;
+  el('library').innerHTML = list.length
+    ? list.map(c =>
+        `<button type="button" class="card rar-${c.rar}" data-key="${c.key}" aria-pressed="false"><span class="face">${faceHTML(c)}</span></button>`).join('')
+    : '<div class="empty">Nenhuma carta encontrada. Tente outro nome ou limpe os filtros.</div>';
+  markSelected();
+}
+
+// Só troca a classe das cartas escolhidas, sem redesenhar a biblioteca inteira.
+function markSelected() {
+  el('library').querySelectorAll('.card').forEach(b => {
+    const on = deck.includes(b.dataset.key);
+    b.classList.toggle('selected', on);
+    b.setAttribute('aria-pressed', on);
+  });
+}
+
+function drawSaved() {
+  const saved = loadSaved(), box = el('saved');
+  if (!saved.length) { box.innerHTML = '<div class="empty">Seus decks salvos aparecerão aqui.</div>'; return; }
+  box.innerHTML = '';
+  saved.forEach((d, i) => {
+    const cards = cardsOf(d.cards);
+    const item = document.createElement('div');
+    item.className = 'saved-item';
+    item.innerHTML =
+      `<div class="stack">${cards.map((c, n) => `<i style="--n:${n}">${c.emoji}</i>`).join('')}</div>` +
+      `<div class="saved-info"><strong></strong><small>${cards.length} cartas · ${fmt(average(cards))} de elixir</small></div>` +
+      `<button type="button" data-open="${i}">Abrir</button><button type="button" data-delete="${i}" aria-label="Excluir deck">Excluir</button>`;
+    item.querySelector('strong').textContent = d.name;   // textContent: o nome digitado nunca vira HTML
+    box.append(item);
+  });
+}
+
+function refresh() { drawDeck(); markSelected(); store.set('dm_draft', deck); }
+
+/* ───────── 5. Ações e eventos ───────── */
+function addCard(key) {
+  const c = BY_KEY[key];
+  if (!c) return;
+  if (deck.includes(key)) return removeCard(key);
+  if (deck.length === DECK_SIZE) return notify('Seu deck já tem 8 cartas. Tire uma para trocar.');
+  if (c.rar === 'h' && cardsOf(deck).some(x => x.rar === 'h')) return notify('O jogo permite só 1 Campeão por deck.');
+  deck.push(key);
+  lastAdded = key;
+  refresh();
+  notify(`${c.name} entrou no deck`);
+}
+
+function removeCard(key) {
+  deck = deck.filter(k => k !== key);
+  refresh();
+  notify(`${BY_KEY[key].name} saiu do deck`);
+}
+
+// Completa os espaços vazios garantindo o básico: vitória, feitiços e defesa aérea.
+function completeDeck() {
+  if (deck.length === DECK_SIZE) return notify('O deck já está completo.');
+  const pick = test => {
+    const pool = CARDS.filter(c => !deck.includes(c.key) && test(c) &&
+      !(c.rar === 'h' && cardsOf(deck).some(x => x.rar === 'h')));
+    if (pool.length && deck.length < DECK_SIZE) deck.push(pool[Math.floor(Math.random() * pool.length)].key);
+  };
+  const cur = () => cardsOf(deck);
+  if (!cur().some(c => has(c, 'w'))) pick(c => has(c, 'w') && c.cost <= 5);
+  if (!cur().some(c => has(c, 's'))) pick(c => has(c, 's'));
+  if (!cur().some(c => has(c, 'b'))) pick(c => has(c, 'b'));
+  while (cur().filter(c => has(c, 'a')).length < 2 && deck.length < DECK_SIZE) pick(c => has(c, 'a') && c.cost <= 4);
+  if (!cur().some(c => has(c, 't'))) pick(c => has(c, 't') && c.cost <= 5);
+  while (deck.length < DECK_SIZE) pick(c => c.type === 'Tropa' && c.cost <= 4);
+  refresh();
+  notify('Deck completado. Ajuste como quiser.');
+}
+
+function shareURL() { return location.href.split('#')[0] + '#d=' + deck.join('.'); }
+
+function loadFromHash() {
+  const m = location.hash.match(/^#d=([a-z0-9.\-]+)$/);
+  if (!m) return false;
+  const keys = [...new Set(m[1].split('.'))].filter(k => BY_KEY[k]).slice(0, DECK_SIZE);
+  if (!keys.length) return false;
+  deck = keys;
+  history.replaceState(null, '', location.pathname + location.search);
+  return true;
+}
+
+el('library').addEventListener('click', e => {
+  const b = e.target.closest('.card');
+  if (b) addCard(b.dataset.key);
+});
+el('deck').addEventListener('click', e => {
+  const b = e.target.closest('.slot.filled');
+  if (b) removeCard(b.dataset.key);
+});
+
+el('search').addEventListener('input', e => { query = e.target.value; drawLibrary(); });
+el('sort').addEventListener('change', e => { sortBy = e.target.value; drawLibrary(); });
+
+function chipGroup(id, attr, apply) {
+  el(id).addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    el(id).querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+    apply(b.dataset[attr]);
+    drawLibrary();
+  });
+}
+chipGroup('filters', 'kind', v => kind = v);
+chipGroup('rarities', 'rar', v => rarity = v);
+
+el('clear').addEventListener('click', () => {
+  if (!deck.length) return;
+  deck = [];
+  refresh();
+  notify('Deck limpo');
+});
+el('random').addEventListener('click', completeDeck);
+
+el('save').addEventListener('click', () => {
+  if (deck.length !== DECK_SIZE) return notify('Adicione 8 cartas antes de salvar');
+  const dlg = el('dlg-save');
+  if (!dlg.showModal) return saveDeck(prompt('Nome do deck:', 'Meu deck'));
+  dlg.returnValue = '';
+  dlg.showModal();
+  el('deck-name').select();
+});
+el('dlg-save').addEventListener('close', e => {
+  if (e.target.returnValue === 'ok') saveDeck(el('deck-name').value);
+});
+function saveDeck(name) {
+  name = (name || '').trim();
+  if (!name) return;
+  const saved = loadSaved();
+  saved.unshift({ name, cards: [...deck] });
+  notify(store.set('dm_saved', saved) ? 'Deck salvo neste aparelho' : 'Não foi possível salvar neste navegador');
+  drawSaved();
+}
+
+el('saved').addEventListener('click', e => {
+  const open = e.target.closest('[data-open]'), del = e.target.closest('[data-delete]');
+  const saved = loadSaved();
+  if (open) {
+    deck = [...saved[+open.dataset.open].cards];
+    refresh();
+    el('builder').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    notify('Deck carregado');
+  } else if (del) {
+    const d = saved[+del.dataset.delete];
+    if (!confirm(`Excluir o deck "${d.name}"?`)) return;
+    saved.splice(+del.dataset.delete, 1);
+    store.set('dm_saved', saved);
+    drawSaved();
+    notify('Deck excluído');
+  }
+});
+
+el('share').addEventListener('click', async () => {
+  if (!deck.length) return notify('Adicione cartas primeiro');
+  const cards = cardsOf(deck);
+  const text = 'Meu deck no DECK MASTER:\n' + cards.map(c => `${c.emoji} ${c.name} (${costLabel(c)})`).join('\n') +
+    `\nElixir médio: ${fmt(average(cards))}`;
+  const url = shareURL();
+  try {
+    if (navigator.share) await navigator.share({ title: 'Meu deck · Deck Master', text, url });
+    else { await navigator.clipboard.writeText(text + '\n' + url); notify('Deck e link copiados'); }
+  } catch (err) {
+    if (err && err.name !== 'AbortError') notify('Não foi possível compartilhar');
+  }
+});
+
+el('help').addEventListener('click', () => {
+  const dlg = el('dlg-help');
+  dlg.showModal ? dlg.showModal() : notify('Safari: Compartilhar → Adicionar à Tela de Início');
+});
+
+el('dock').addEventListener('click', () => el('builder').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+addEventListener('hashchange', () => { if (loadFromHash()) { refresh(); notify('Deck carregado pelo link'); } });
+
+/* ───────── 6. Efeitos 3D ───────── */
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Mini-deck aparece quando o construtor não está visível.
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => el('dock').classList.toggle('show', !entry.isIntersecting && deck.length > 0),
+    { threshold: 0.15 }).observe(el('builder'));
+}
+
+if (!calm) {
+  // Carta inclina na direção do dedo ou do mouse e ganha um brilho que acompanha.
+  const tilt = e => {
+    const card = e.target.closest && e.target.closest('.card');
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    card.style.setProperty('--ry', (x * 26).toFixed(1) + 'deg');
+    card.style.setProperty('--rx', (-y * 22).toFixed(1) + 'deg');
+    card.style.setProperty('--gx', ((x + .5) * 100).toFixed(0) + '%');
+    card.style.setProperty('--gy', ((y + .5) * 100).toFixed(0) + '%');
+    card.classList.add('tilting');
+  };
+  const untilt = e => {
+    const card = e.target.closest && e.target.closest('.card');
+    if (!card) return;
+    card.classList.remove('tilting');
+    ['--rx', '--ry'].forEach(p => card.style.removeProperty(p));
+  };
+  const lib = el('library');
+  lib.addEventListener('pointermove', tilt);
+  lib.addEventListener('pointerdown', tilt);
+  ['pointerleave', 'pointerup', 'pointercancel', 'pointerout'].forEach(t => lib.addEventListener(t, untilt, true));
+
+  // A mesa do deck e o leque do topo giram de leve com a rolagem e com o ponteiro.
+  let ticking = false, px = 0, py = 0;
+  const update = () => {
+    ticking = false;
+    const root = document.documentElement.style;
+    root.setProperty('--scroll', Math.min(scrollY / 500, 1).toFixed(3));
+    root.setProperty('--px', px.toFixed(3));
+    root.setProperty('--py', py.toFixed(3));
+  };
+  const ask = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  addEventListener('scroll', ask, { passive: true });
+  addEventListener('pointermove', e => {
+    px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; ask();
+  }, { passive: true });
+}
+
+/* ───────── Início ───────── */
+if (!loadFromHash()) deck = store.get('dm_draft', []).filter(k => BY_KEY[k]).slice(0, DECK_SIZE);
+drawDeck();
+drawLibrary();
+drawSaved();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

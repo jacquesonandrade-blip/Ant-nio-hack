@@ -1,0 +1,268 @@
+/* DECK MASTER · estilos
+   A profundidade vem de três truques de CSS:
+   - perspective + rotateX/rotateY: inclina a mesa do deck, o leque e as cartas;
+   - translateZ: empurra ícone, custo e nome para "fora" da carta;
+   - pilhas de box-shadow sem desfoque: dão espessura a cartas e botões.           */
+
+:root{
+  --bg:#050d1d; --panel:#0b1b36; --gold:#e8bd62; --muted:#91a5c4; --line:#23436e;
+  --ink:#f3f7ff; --elixir:#b45cf0; --elixir-dark:#6a2bb3;
+  --common:#7fb2f0; --rare:#f2a03d; --epic:#c06bff; --legend:#5ff0d0; --champ:#ffd76a;
+  --scroll:0; --px:0; --py:0;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif;overflow-x:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer;color:inherit}
+small{font-size:9px;letter-spacing:1.6px;color:var(--muted);font-weight:800}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* ───── Cenário ───── */
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:radial-gradient(ellipse at 80% -10%,#173c70,transparent 46%),radial-gradient(ellipse at 0% 60%,#1a1450,transparent 45%)}
+.blob{position:absolute;border-radius:46% 54% 60% 40%/52% 44% 56% 48%;filter:blur(50px);opacity:.5;animation:drift 22s ease-in-out infinite alternate}
+.b1{width:300px;height:300px;background:#2477e5;top:-90px;right:-70px}
+.b2{width:240px;height:260px;background:#7b3fd6;top:38%;left:-120px;animation-duration:28s}
+.b3{width:260px;height:220px;background:#c98a2b;bottom:-60px;right:-60px;opacity:.22;animation-duration:34s}
+@keyframes drift{to{transform:translate3d(30px,40px,0) rotate(50deg) scale(1.15)}}
+/* chão da arena: uma grade deitada que some no horizonte */
+.floor{position:absolute;left:-50%;right:-50%;bottom:-12%;height:60%;
+  background:repeating-linear-gradient(90deg,#3f7fd61f 0 1px,transparent 1px 56px),repeating-linear-gradient(0deg,#3f7fd61f 0 1px,transparent 1px 56px);
+  transform:perspective(520px) rotateX(64deg) translateY(calc(var(--scroll)*-40px));transform-origin:50% 0;
+  -webkit-mask-image:linear-gradient(transparent,#000 35%,transparent 96%);mask-image:linear-gradient(transparent,#000 35%,transparent 96%)}
+
+.app{max-width:720px;margin:auto;padding:env(safe-area-inset-top) 17px calc(110px + env(safe-area-inset-bottom))}
+
+/* ───── Cabeçalho ───── */
+.top{display:flex;align-items:center;gap:14px;padding:20px 2px}
+.cube{width:44px;height:44px;perspective:300px;flex:none}
+.cube-in{width:100%;height:100%;position:relative;transform-style:preserve-3d;animation:cube 14s linear infinite}
+.cube-in span{position:absolute;inset:0;display:grid;place-items:center;border-radius:11px;backface-visibility:hidden;
+  background:linear-gradient(145deg,#2f83f0,#0a2450);border:1px solid #6aa9f5;color:#ffe0a0;font:900 21px 'Barlow Condensed',sans-serif}
+.cube-in span:nth-child(1){transform:rotateY(0) translateZ(22px)}
+.cube-in span:nth-child(2){transform:rotateY(90deg) translateZ(22px)}
+.cube-in span:nth-child(3){transform:rotateY(180deg) translateZ(22px)}
+.cube-in span:nth-child(4){transform:rotateY(270deg) translateZ(22px)}
+@keyframes cube{0%,18%{transform:rotateX(-12deg) rotateY(0)}25%,43%{transform:rotateX(-12deg) rotateY(-90deg)}50%,68%{transform:rotateX(-12deg) rotateY(-180deg)}75%,93%{transform:rotateX(-12deg) rotateY(-270deg)}100%{transform:rotateX(-12deg) rotateY(-360deg)}}
+h1{font:900 24px 'Barlow Condensed',sans-serif;margin:2px 0;letter-spacing:1px}
+h1 b,.hero b{color:var(--gold)}
+.help{margin-left:auto;border:1px solid var(--line);background:#10264a;color:var(--gold);border-radius:14px 14px 14px 6px;width:42px;height:42px;font-weight:800;
+  box-shadow:0 4px 0 #061127,0 10px 18px #0006;transition:transform .12s,box-shadow .12s}
+.help:active{transform:translateY(3px);box-shadow:0 1px 0 #061127}
+
+/* ───── Hero com leque 3D ───── */
+.hero,.panel{background:linear-gradient(150deg,#12305ccc,#09172ee6);border:1px solid #2a4f80;box-shadow:0 20px 45px #0007,inset 0 1px 0 #ffffff14;backdrop-filter:blur(6px)}
+.hero{position:relative;border-radius:34px 34px 34px 12px;padding:24px 22px;min-height:190px;display:flex;align-items:center;overflow:hidden}
+.hero-text{position:relative;z-index:2;max-width:58%}
+.hero-text>small{color:var(--gold)}
+.hero h2{font:900 40px/.96 'Barlow Condensed',sans-serif;margin:10px 0}
+.hero p{font-size:11.5px;line-height:1.6;color:#b4c4dc;margin:0}
+.fan{position:absolute;right:-6px;top:50%;width:46%;height:150px;perspective:700px;
+  transform:translateY(-50%);pointer-events:none}
+.fan-card{position:absolute;left:50%;top:50%;width:58px;height:80px;margin:-40px 0 0 -29px;border-radius:10px 10px 14px 10px;
+  display:grid;place-items:center;font-size:27px;color:#ffe0a0;
+  background:linear-gradient(160deg,#21477d,#0b1c37);border:1px solid var(--rc,#5b8cc7);
+  box-shadow:1px 1px 0 #0a2248,2px 2px 0 #091e41,3px 3px 0 #081a3a,4px 4px 0 #071632,10px 16px 22px #0009;
+  transform:rotateY(calc(-24deg + var(--px)*22deg)) rotateX(calc(12deg - var(--py)*16deg - var(--scroll)*20deg)) rotateZ(var(--a)) translate3d(var(--x),var(--y),var(--z));
+  transform-origin:50% 130%;animation:float 6s ease-in-out infinite alternate;animation-delay:var(--d)}
+.fan-card span{filter:drop-shadow(0 4px 4px #0008)}
+.f0{--a:-28deg;--x:-34px;--y:8px;--z:-40px;--d:0s}
+.f1{--a:-14deg;--x:-17px;--y:0px;--z:-20px;--d:-1.2s}
+.f2{--a:0deg;--x:0px;--y:-4px;--z:0px;--d:-2.4s}
+.f3{--a:14deg;--x:17px;--y:0px;--z:20px;--d:-3.6s}
+.f4{--a:28deg;--x:34px;--y:8px;--z:40px;--d:-4.8s}
+@keyframes float{to{margin-top:-48px}}
+
+/* ───── Títulos de seção ───── */
+.heading{display:flex;justify-content:space-between;align-items:end;margin:30px 2px 12px;gap:10px}
+.heading h2{font:800 25px 'Barlow Condensed',sans-serif;margin:3px 0 0}
+.heading-actions{display:flex;gap:4px}
+.link{background:none;border:0;color:var(--gold);font-weight:700;font-size:13px;padding:8px 8px}
+.panel{border-radius:26px 26px 26px 12px;padding:15px 13px 14px}
+
+/* ───── Mesa do deck em perspectiva ───── */
+.stage{perspective:820px;perspective-origin:50% -10%;padding:4px 4px 0}
+.deck{display:grid;grid-template-columns:repeat(4,1fr);gap:11px 9px;transform-style:preserve-3d;padding:8px 6px 22px;
+  transform:rotateX(calc(20deg - var(--scroll)*6deg)) rotateY(calc(var(--px)*6deg));transition:transform .2s ease-out}
+.slot{position:relative;aspect-ratio:.76;border:0;background:none;padding:0;transform-style:preserve-3d;border-radius:13px}
+.slot .pad{position:absolute;inset:0;border-radius:13px;border:1px dashed #35547c;background:#050f20;display:grid;place-items:center;
+  box-shadow:inset 0 6px 14px #000a;color:#5f7aa1}
+.slot.filled .pad{border-style:solid;border-color:#1b3357;filter:blur(.3px)}
+.plus{font-size:22px}
+.slot .face,.card .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border-radius:13px 13px 18px 13px;border:1px solid var(--rc,#5b8cc7);transform-style:preserve-3d;
+  background:radial-gradient(120% 80% at 30% 0%,var(--rg,#2a5796),transparent 60%),linear-gradient(165deg,#1b3b68,#0a1930)}
+.slot .face{transform:translateZ(26px) rotateX(-14deg);transform-origin:50% 100%;
+  box-shadow:0 1px 0 #0d254b,0 2px 0 #0b2145,0 3px 0 #0a1d3e,0 4px 0 #081937,0 5px 0 #07152f,0 22px 16px -6px #000c;transition:transform .18s}
+.slot.filled:active .face{transform:translateZ(8px) rotateX(-4deg)}
+.slot.enter .face{animation:drop .55s cubic-bezier(.2,1.3,.4,1)}
+@keyframes drop{0%{transform:translateZ(190px) rotateX(-60deg) rotateY(180deg);opacity:0}60%{opacity:1}100%{transform:translateZ(26px) rotateX(-14deg) rotateY(0)}}
+.slot .face strong{font-size:8.5px;font-weight:800;text-align:center;padding:0 3px;line-height:1.15;transform:translateZ(8px)}
+.slot .face small{display:none}
+.slot .x{position:absolute;right:-5px;top:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;line-height:1;
+  background:#07152a;border:1px solid #3b5c88;color:#fff;transform:translateZ(16px)}
+
+/* gota de elixir e ícone, flutuando acima da carta */
+.drop{position:absolute;top:-5px;left:-5px;width:23px;height:23px;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#e3b3ff,var(--elixir) 45%,var(--elixir-dark));border-radius:4px 50% 50% 50%;
+  box-shadow:0 3px 6px #0009,inset 0 -2px 3px #0004;transform:translateZ(22px)}
+.drop b{font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 1px #0008}
+.emoji{font-size:30px;line-height:1.1;transform:translateZ(30px);filter:drop-shadow(0 7px 5px #0009)}
+
+/* cores por raridade */
+.rar-c{--rc:var(--common);--rg:#2a5796}
+.rar-r{--rc:var(--rare);--rg:#8a4b12}
+.rar-e{--rc:var(--epic);--rg:#5b2a94}
+.rar-l{--rc:var(--legend);--rg:#12706a}
+.rar-h{--rc:var(--champ);--rg:#8a6a12}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:6px 5px 10px;gap:8px}
+.stats div{display:flex;flex-direction:column;gap:5px}
+.stats strong{font:800 22px 'Barlow Condensed',sans-serif;letter-spacing:.5px}
+.track{height:7px;background:#071226;border-radius:8px;overflow:hidden;box-shadow:inset 0 2px 3px #000a}
+.track i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#2477e5,var(--elixir),var(--gold));transition:width .35s}
+.actions{display:flex;gap:10px;margin-top:16px}
+
+/* botões com espessura: afundam ao toque */
+.btn{flex:1;border-radius:14px;padding:14px 8px;font-weight:800;font-size:13px;transition:transform .1s,box-shadow .1s}
+.primary{border:0;background:linear-gradient(180deg,#3a8cf5,#1b56b8);color:#fff;box-shadow:0 5px 0 #0f3478,0 12px 18px #0007}
+.secondary{border:1px solid #3b5c88;background:linear-gradient(180deg,#16335f,#0e2242);color:#d8e7ff;box-shadow:0 5px 0 #071632,0 12px 18px #0006}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #0b1f3e}
+
+/* ───── Análise ───── */
+.analysis-top{display:flex;gap:16px;align-items:center}
+.medal-wrap{perspective:500px;flex:none}
+.medal{--p:0;--mc:#4b6d99;width:96px;height:96px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;
+  background:radial-gradient(circle,#0d2346 0 58%,transparent 59%),conic-gradient(var(--mc) calc(var(--p)*1%),#132a4e 0);
+  box-shadow:0 2px 0 #0a1c38,0 4px 0 #08162e,0 6px 0 #061125,0 16px 20px #0009,inset 0 2px 0 #ffffff22;
+  transform:rotateX(18deg) rotateY(calc(-14deg + var(--px)*20deg));transition:--p .5s}
+.medal[data-grade=good]{--mc:#4be0a0}
+.medal[data-grade=mid]{--mc:var(--gold)}
+.medal[data-grade=low]{--mc:#ff6b6b}
+.medal span{font:900 34px/1 'Barlow Condensed',sans-serif}
+.medal em{font-style:normal;font-size:8px;letter-spacing:1.2px;color:var(--muted);font-weight:800;margin-top:2px}
+.medal.flip{animation:coin .8s cubic-bezier(.3,1.4,.5,1)}
+@keyframes coin{from{transform:rotateX(18deg) rotateY(346deg) scale(.8)}to{transform:rotateX(18deg) rotateY(-14deg) scale(1)}}
+.chart{flex:1;min-width:0}
+.bars{display:flex;align-items:flex-end;gap:9px;height:112px;padding:28px 12px 0 2px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:5px}
+.col>span{font-size:9px;font-weight:800;color:var(--muted);text-align:center}
+/* coluna 3D: frente + tampa (::before) + lateral (::after) */
+.bar{position:relative;height:calc(var(--h)*.62px + 3px);background:linear-gradient(180deg,#c67bff,#7a35c9);border-radius:1px;transition:height .4s cubic-bezier(.2,1.2,.4,1)}
+.bar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:7px;background:#e6c3ff;transform-origin:0 100%;transform:skewX(-45deg)}
+.bar::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:7px;background:#4d1d8a;transform-origin:0 0;transform:skewY(-45deg)}
+.bar.zero{background:#17305a}.bar.zero::before{background:#24487f}.bar.zero::after{background:#0d2040}
+.bar b{position:absolute;left:0;right:0;top:-22px;text-align:center;font-size:10px;font-weight:800}
+.checks{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:7px}
+.checks li{font-size:12px;line-height:1.45;padding:10px 12px 10px 36px;border-radius:14px 14px 14px 5px;position:relative;background:#0a1a33;border:1px solid #1d3a63}
+.checks li::before{position:absolute;left:12px;top:9px;font-weight:800}
+.checks .ok::before{content:"✓";color:#4be0a0}
+.checks .warn{border-color:#6d5522}.checks .warn::before{content:"!";color:var(--gold)}
+.checks .bad{border-color:#7a2f3a;background:#1c1220}.checks .bad::before{content:"✕";color:#ff6b6b}
+.checks .info::before{content:"…";color:var(--muted)}
+
+/* ───── Biblioteca ───── */
+.search{width:100%;height:48px;border:1px solid var(--line);border-radius:16px 16px 16px 6px;background:#0a1930;color:#fff;padding:0 15px;outline:none;font-size:14px;
+  box-shadow:inset 0 3px 8px #0008}
+.search:focus{border-color:#4b8bd9}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips.rar{padding-top:2px}
+.chips button{white-space:nowrap;border:1px solid var(--line);background:#0b1b36;color:#a9bad3;padding:9px 14px;border-radius:20px;font-size:11px;font-weight:700;
+  box-shadow:0 3px 0 #050f20;transition:transform .1s,box-shadow .1s}
+.chips button.active{background:linear-gradient(180deg,#235aa8,#173e76);border-color:#4b8bd9;color:#fff;transform:translateY(2px);box-shadow:0 1px 0 #050f20}
+.chips.rar button[data-rar=c].active{border-color:var(--common)}
+.chips.rar button[data-rar=r].active{border-color:var(--rare)}
+.chips.rar button[data-rar=e].active{border-color:var(--epic)}
+.chips.rar button[data-rar=l].active{border-color:var(--legend)}
+.chips.rar button[data-rar=h].active{border-color:var(--champ)}
+.sort{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);font-weight:700;margin:2px 2px 14px}
+.sort select{background:#0b1b36;color:#d8e7ff;border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:11px}
+
+.library{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px;padding:6px 4px}
+.card{position:relative;aspect-ratio:.8;border:0;background:none;padding:0;perspective:520px}
+.card .face{padding:8px 4px 6px;
+  transform:rotateX(var(--rx,7deg)) rotateY(var(--ry,0deg));transition:transform .35s cubic-bezier(.2,.9,.3,1.2),box-shadow .25s;
+  box-shadow:0 1px 0 #0d254b,0 2px 0 #0b2145,0 3px 0 #0a1d3e,0 4px 0 #081937,0 5px 0 #07152f,0 6px 0 #061228,0 18px 16px -8px #000b}
+.card.tilting .face{transition:transform .06s linear}
+/* brilho que segue o dedo */
+.card .face::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .2s;
+  background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),#ffffff40,transparent 55%)}
+.card.tilting .face::after{opacity:1}
+.card:active .face{box-shadow:0 1px 0 #0d254b,0 2px 0 #0b2145,0 8px 10px -6px #000b;translate:0 4px}
+.card strong{font-size:10.5px;font-weight:800;text-align:center;line-height:1.15;padding:0 2px;transform:translateZ(14px)}
+.card small{font-size:8px;letter-spacing:.2px;font-weight:700;color:var(--rc);transform:translateZ(8px);text-align:center}
+.card .emoji{font-size:32px}
+/* carta escolhida: sobe, inclina e ganha aro dourado */
+.card.selected .face{border-color:var(--gold);transform:rotateX(var(--rx,16deg)) rotateY(var(--ry,-8deg)) translate3d(0,-7px,18px);
+  box-shadow:0 0 0 2px var(--gold),0 2px 0 #7a5d20,0 4px 0 #5e4718,0 6px 0 #453310,0 26px 22px -8px #000c,0 0 26px #e8bd6240}
+.card.selected::after{content:"✓";position:absolute;right:-5px;top:-9px;z-index:3;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;
+  background:var(--gold);color:#101a2b;font-size:12px;font-weight:900;box-shadow:0 3px 6px #0009}
+
+.empty{grid-column:1/-1;font-size:12px;color:var(--muted);padding:18px;border:1px dashed var(--line);border-radius:18px 18px 18px 6px;text-align:center}
+
+/* ───── Decks salvos ───── */
+.saved{display:grid;gap:10px}
+.saved-item{display:flex;align-items:center;gap:10px;padding:13px;background:linear-gradient(150deg,#0e2444,#0a1930);border:1px solid var(--line);border-radius:20px 20px 20px 8px;
+  box-shadow:0 5px 0 #050f20,0 14px 20px #0006}
+.stack{display:flex;perspective:300px;padding-left:6px;flex:none}
+.stack i{font-style:normal;width:24px;height:32px;margin-left:-11px;display:grid;place-items:center;font-size:14px;border-radius:5px;
+  background:linear-gradient(160deg,#21477d,#0b1c37);border:1px solid #3b5c88;box-shadow:-3px 3px 5px #0008;
+  transform:rotateY(32deg) translateZ(calc(var(--n)*2px))}
+.saved-info{flex:1;min-width:0}
+.saved-info strong{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.saved-item small{display:block;margin-top:3px;letter-spacing:0;font-weight:600;font-size:10px}
+.saved-item button{border:1px solid #34547b;background:#10264a;color:var(--gold);border-radius:10px;padding:9px 10px;font-size:11px;font-weight:700;box-shadow:0 3px 0 #050f20}
+.saved-item button:active{transform:translateY(2px);box-shadow:0 1px 0 #050f20}
+
+footer{text-align:center;color:#6c84a6;font-size:9px;letter-spacing:1.5px;padding:34px 0 10px;line-height:1.9}
+footer span{letter-spacing:.3px;font-size:10px}
+
+/* ───── Mini-deck flutuante ───── */
+.dock{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:12px;
+  padding:9px 14px 9px 12px;border-radius:22px 22px 22px 10px;border:1px solid #3b6aa8;background:#0b1f40e6;backdrop-filter:blur(12px);
+  box-shadow:0 5px 0 #050f20,0 18px 30px #000a;
+  transform:translate(-50%,140%) perspective(500px) rotateX(24deg);opacity:0;transition:transform .35s cubic-bezier(.2,1.2,.4,1),opacity .25s}
+.dock.show{transform:translate(-50%,0) perspective(500px) rotateX(10deg);opacity:1}
+.dock-cards{display:flex;gap:4px}
+.dock-cards i{font-style:normal;width:25px;height:33px;border-radius:6px;display:grid;place-items:center;font-size:14px;border:1px dashed #35547c;background:#07152a}
+.dock-cards i.on{border:1px solid #5b8cc7;background:linear-gradient(160deg,#21477d,#0b1c37);box-shadow:0 3px 0 #061228;transform:translateY(-3px)}
+.dock-avg{display:flex;flex-direction:column;align-items:center;gap:1px}
+.dock-avg small{font-size:7px}
+.dock-avg b{font:800 19px/1 'Barlow Condensed',sans-serif;color:#dcb6ff}
+
+.toast{position:fixed;bottom:calc(82px + env(safe-area-inset-bottom));left:50%;z-index:30;max-width:86vw;text-align:center;
+  transform:translate(-50%,20px) perspective(400px) rotateX(-40deg);opacity:0;background:var(--gold);color:#101a2b;padding:11px 16px;
+  border-radius:14px 14px 14px 5px;font-size:12px;font-weight:800;transition:.25s cubic-bezier(.2,1.3,.4,1);pointer-events:none;box-shadow:0 4px 0 #9a7a34,0 14px 20px #0008}
+.toast.show{opacity:1;transform:translate(-50%,0) perspective(400px) rotateX(0)}
+
+/* ───── Janelas ───── */
+.dlg{border:1px solid #3b6aa8;border-radius:28px 28px 28px 10px;background:linear-gradient(160deg,#12305c,#09172e);color:var(--ink);padding:22px;width:min(88vw,400px);
+  box-shadow:0 8px 0 #050f20,0 30px 60px #000c}
+.dlg[open]{animation:pop .35s cubic-bezier(.2,1.3,.4,1)}
+@keyframes pop{from{transform:perspective(600px) rotateX(-35deg) translateY(30px);opacity:0}}
+.dlg::backdrop{background:#030812cc;backdrop-filter:blur(3px)}
+.dlg h3{font:800 24px 'Barlow Condensed',sans-serif;margin:0 0 12px}
+.dlg label{font-size:11px;color:var(--muted);font-weight:700;display:block;margin-bottom:6px}
+.dlg input{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:#0a1930;color:#fff;padding:0 13px;font-size:15px}
+.dlg ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#c9d7ec;display:grid;gap:8px}
+
+@media(min-width:600px){
+  .library{grid-template-columns:repeat(5,1fr)}
+  .hero h2{font-size:48px}
+  .fan-card{width:74px;height:102px;margin:-51px 0 0 -37px;font-size:34px}
+  .slot .face strong{font-size:11px}
+  .emoji{font-size:38px}
+}
+@media(max-width:360px){
+  .hero-text{max-width:64%}
+  .hero h2{font-size:34px}
+  .fan{width:40%}
+}
+
+/* Quem pediu menos movimento no aparelho recebe a versão parada. */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
