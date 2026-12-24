@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07152f"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deck Master"><link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css"><title>DECK MASTER</title></head>
+<body><main class="app">
+<header><div class="logo">DM</div><div><small>CLASH ROYALE DECK LAB</small><h1>DECK <b>MASTER</b></h1></div><button id="help" class="help">i</button></header>
+<section class="hero"><small>SEU CENTRO DE COMANDO</small><h2>Monte. Analise.<br><b>Domine.</b></h2><p>Crie decks, acompanhe o elixir médio e salve suas combinações.</p></section>
+<div class="heading"><div><small>CONSTRUTOR</small><h2>Meu deck</h2></div><button id="clear" class="link">Limpar</button></div>
+<section class="panel"><div id="deck" class="deck"></div><div class="stats"><div><small>CARTAS</small><strong id="count">0/8</strong></div><div><small>ELIXIR MÉDIO</small><strong id="avg">—</strong></div><div><small>STATUS</small><strong id="status">Incompleto</strong></div></div><div class="track"><i id="progress"></i></div>
+<div class="actions"><button id="save" class="primary">Salvar deck</button><button id="share" class="secondary">Compartilhar</button></div></section>
+<div class="heading"><div><small>BIBLIOTECA</small><h2>Escolha suas cartas</h2></div><small id="total"></small></div>
+<input id="search" class="search" placeholder="Buscar carta..." type="search">
+<nav id="filters"><button class="active" data-kind="Todas">Todas</button><button data-kind="Tropa">Tropas</button><button data-kind="Feitiço">Feitiços</button><button data-kind="Construção">Construções</button></nav>
+<section id="library" class="library"></section>
+<div class="heading"><div><small>COLEÇÃO</small><h2>Decks salvos</h2></div></div><section id="saved" class="saved"></section>
+<footer>DECK MASTER · FERRAMENTA INDEPENDENTE DE FÃS</footer></main><div id="toast" class="toast"></div><script src="app.js"></script></body></html>

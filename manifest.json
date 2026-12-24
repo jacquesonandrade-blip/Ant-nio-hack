@@ -1,0 +1,17 @@
+{
+  "name": "DECK MASTER",
+  "short_name": "Deck Master",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#050d1d",
+  "theme_color": "#07152f",
+  "description": "Construtor de decks para Clash Royale",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
